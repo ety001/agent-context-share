@@ -22,3 +22,120 @@
     color: #f1f5f9;
   }
 }
+
+/* Horizontally scrollable regions (share URL bar, code blocks, tables) get
+   momentum scrolling on touch devices. */
+.code-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Line numbers are a desktop affordance: hide them below the Tailwind sm
+   breakpoint (640px). !important beats the inline styles the highlighter
+   writes onto each gutter span. */
+@media (max-width: 639.98px) {
+  .react-syntax-highlighter-line-number {
+    display: none !important;
+  }
+}
+
+/* Markdown body typography for rendered share content. Colors are plain CSS
+   so the rules also cover elements generated inside code and tables. */
+.markdown-body {
+  line-height: 1.7;
+  overflow-wrap: break-word;
+}
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 1.6em 0 0.6em;
+}
+.markdown-body h1 {
+  font-size: 1.75rem;
+}
+.markdown-body h2 {
+  font-size: 1.4rem;
+}
+.markdown-body h3 {
+  font-size: 1.2rem;
+}
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  font-size: 1rem;
+}
+.markdown-body p {
+  margin: 0.9em 0;
+}
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0.9em 0;
+  padding-left: 1.5rem;
+}
+.markdown-body ul {
+  list-style: disc;
+}
+.markdown-body ol {
+  list-style: decimal;
+}
+.markdown-body li {
+  margin: 0.3em 0;
+}
+/* GFM task-list items render their own checkbox; the bullet marker goes. */
+.markdown-body li:has(> input[type='checkbox']) {
+  list-style: none;
+  margin-left: -1.2rem;
+}
+.markdown-body blockquote {
+  border-left: 3px solid rgba(148, 163, 184, 0.5);
+  color: #475569;
+  margin: 1.2em 0;
+  padding: 0.1em 0 0.1em 1em;
+}
+.dark .markdown-body blockquote {
+  color: #94a3b8;
+}
+.markdown-body hr {
+  border-color: rgba(148, 163, 184, 0.4);
+  margin: 2em 0;
+}
+.markdown-body a:any-link {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dark .markdown-body a:any-link {
+  color: #60a5fa;
+}
+.markdown-body table {
+  border-collapse: collapse;
+  display: block;
+  font-size: 0.95em;
+  max-width: 100%;
+  width: max-content;
+}
+.markdown-body th,
+.markdown-body td {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  padding: 0.45em 0.75em;
+  text-align: left;
+}
+.markdown-body th {
+  background: rgba(148, 163, 184, 0.12);
+  font-weight: 600;
+}
+.markdown-body del {
+  opacity: 0.8;
+}
+.markdown-body input[type='checkbox'] {
+  accent-color: #2563eb;
+  margin-right: 0.4em;
+}
