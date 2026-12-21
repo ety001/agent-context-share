@@ -1,0 +1,11 @@
+version: "2"
+
+linters:
+  # Keep the enabled set explicit and small.
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - gosec
+    - revive
