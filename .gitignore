@@ -20,3 +20,6 @@ web/dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local agent runtime metadata
+.multica/
