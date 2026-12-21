@@ -1,5 +1,5 @@
-# Local development database. Production deployments use a native
-# PostgreSQL installation instead.
+# Local development database. Production deployments use Docker Compose
+# (see deploy/).
 services:
   postgres:
     image: postgres:17-alpine

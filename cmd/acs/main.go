@@ -1,6 +1,7 @@
 // Command acs runs the Agent Context Share HTTP server: it loads
-// configuration, connects to PostgreSQL, serves the API and shuts down
-// gracefully on SIGTERM/SIGINT.
+// configuration, connects to PostgreSQL, applies schema migrations, starts
+// the cleanup loop, serves the API and shuts down gracefully on
+// SIGTERM/SIGINT.
 package main
 
 import (
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ety001/agent-context-share/internal/api"
+	"github.com/ety001/agent-context-share/internal/cleanup"
 	"github.com/ety001/agent-context-share/internal/config"
 	"github.com/ety001/agent-context-share/internal/httpx"
 	"github.com/ety001/agent-context-share/internal/store"
@@ -46,6 +48,14 @@ func run() error {
 	}
 	defer st.Close()
 
+	if err := st.Migrate(ctx); err != nil {
+		return fmt.Errorf("database migration: %w", err)
+	}
+
+	cleanupCtx, stopCleanup := context.WithCancel(context.Background())
+	defer stopCleanup()
+	go cleanup.New(logger, st, cfg.CleanupInterval).Run(cleanupCtx)
+
 	srv := httpx.NewServer(cfg.ListenAddr, api.New(cfg, st, logger))
 
 	serverErr := make(chan error, 1)
@@ -70,6 +80,7 @@ func run() error {
 		logger.Info("shutting down", slog.String("signal", sig.String()))
 	}
 
+	stopCleanup()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {

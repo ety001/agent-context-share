@@ -13,12 +13,21 @@ import (
 	"testing"
 
 	"github.com/ety001/agent-context-share/internal/config"
+	"github.com/ety001/agent-context-share/internal/store"
 )
 
-// stubPinger is a DBPinger with a canned result.
-type stubPinger struct{ err error }
+// stubStore is a ShareStore with a canned result for every method.
+type stubStore struct{ err error }
 
-func (s stubPinger) Ping(_ context.Context) error { return s.err }
+func (s stubStore) Ping(_ context.Context) error { return s.err }
+
+func (s stubStore) CreateShare(context.Context, store.CreateShareInput) (store.Share, error) {
+	return store.Share{}, s.err
+}
+
+func (s stubStore) GetShare(context.Context, string) (store.Share, error) {
+	return store.Share{}, s.err
+}
 
 // testConfig returns a minimal valid configuration for handler tests.
 func testConfig() *config.Config {
@@ -97,12 +106,12 @@ func TestHealthz(t *testing.T) {
 func TestReadyz(t *testing.T) {
 	cases := []struct {
 		name   string
-		db     DBPinger
+		db     ShareStore
 		status int
 		err    string
 	}{
-		{"healthy database", stubPinger{err: nil}, http.StatusOK, ""},
-		{"database down", stubPinger{err: context.DeadlineExceeded}, http.StatusServiceUnavailable, "unavailable"},
+		{"healthy database", stubStore{err: nil}, http.StatusOK, ""},
+		{"database down", stubStore{err: context.DeadlineExceeded}, http.StatusServiceUnavailable, "unavailable"},
 		{"database not configured", nil, http.StatusServiceUnavailable, "unavailable"},
 	}
 	for _, tc := range cases {
@@ -120,20 +129,35 @@ func TestReadyz(t *testing.T) {
 	}
 }
 
-func TestShareEndpointsArePlaceholders(t *testing.T) {
+// TestShareEndpointsWithoutDatabase checks the error paths that are reachable
+// without a store: content-type negotiation and the 503 fallback.
+func TestShareEndpointsWithoutDatabase(t *testing.T) {
 	h := New(testConfig(), nil, discardLogger())
 
+	// A missing Content-Type never reaches the store.
 	rec := do(t, h, http.MethodPost, "/api/shares")
-	if rec.Code != http.StatusNotImplemented {
-		t.Errorf("POST /api/shares status = %d, want 501", rec.Code)
+	if rec.Code != http.StatusUnsupportedMediaType {
+		t.Errorf("POST /api/shares without Content-Type status = %d, want 415", rec.Code)
 	}
-	if body := decodeBody(t, rec); body["error"] != "not_implemented" {
-		t.Errorf("POST /api/shares error = %v, want not_implemented", body["error"])
+	if body := decodeBody(t, rec); body["error"] != "unsupported_media_type" {
+		t.Errorf("POST /api/shares error = %v, want unsupported_media_type", body["error"])
+	}
+
+	// A valid body without a store answers 503.
+	req := httptest.NewRequest(http.MethodPost, "/api/shares", strings.NewReader("# hi\nbody"))
+	req.Header.Set("Content-Type", "text/markdown")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("POST /api/shares without database status = %d, want 503", rec.Code)
+	}
+	if body := decodeBody(t, rec); body["error"] != "unavailable" {
+		t.Errorf("POST /api/shares without database error = %v, want unavailable", body["error"])
 	}
 
 	rec = do(t, h, http.MethodGet, "/api/shares/k3X9mQ2a")
-	if rec.Code != http.StatusNotImplemented {
-		t.Errorf("GET /api/shares/{id} status = %d, want 501", rec.Code)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("GET /api/shares/{id} without database status = %d, want 503", rec.Code)
 	}
 
 	rec = do(t, h, http.MethodGet, "/api/shares")

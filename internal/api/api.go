@@ -1,5 +1,5 @@
 // Package api wires the HTTP routes and handlers of the service onto the
-// httpx middleware stack. Share endpoints are placeholders in this stage.
+// httpx middleware stack.
 package api
 
 import (
@@ -10,43 +10,61 @@ import (
 
 	"github.com/ety001/agent-context-share/internal/config"
 	"github.com/ety001/agent-context-share/internal/httpx"
+	"github.com/ety001/agent-context-share/internal/store"
 )
 
-// DBPinger is the database health-check capability the API depends on.
+// DBPinger is the database health-check capability used by the readiness probe.
 type DBPinger interface {
 	Ping(ctx context.Context) error
+}
+
+// ShareStore is the data capability the share endpoints depend on. It is
+// satisfied by *store.Store; tests supply stubs.
+type ShareStore interface {
+	DBPinger
+	CreateShare(ctx context.Context, in store.CreateShareInput) (store.Share, error)
+	GetShare(ctx context.Context, id string) (store.Share, error)
 }
 
 // readyzPingTimeout bounds the database round trip of the readiness probe.
 const readyzPingTimeout = 3 * time.Second
 
+// api bundles the dependencies shared by the route handlers.
+type api struct {
+	cfg    *config.Config
+	db     ShareStore
+	log    *slog.Logger
+	hashIP func(string) string
+}
+
 // New builds the complete handler chain: routes wrapped with client IP
 // resolution, request logging, security headers and panic recovery.
-func New(cfg *config.Config, db DBPinger, log *slog.Logger) http.Handler {
+func New(cfg *config.Config, db ShareStore, log *slog.Logger) http.Handler {
 	if log == nil {
 		log = slog.Default()
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/healthz", health)
-	mux.HandleFunc("/readyz", ready(db, log))
-	mux.HandleFunc("/api/shares", sharesCollection)
-	mux.HandleFunc("/api/shares/{id}", sharesItem)
-	mux.HandleFunc("/api/", apiNotFound)
+	a := &api{cfg: cfg, db: db, log: log}
+	a.hashIP = func(ip string) string { return httpx.HashIP(cfg.IPHashKey, ip) }
 
-	hashIP := func(ip string) string { return httpx.HashIP(cfg.IPHashKey, ip) }
+	mux := http.NewServeMux()
+	mux.HandleFunc("/healthz", a.health)
+	mux.HandleFunc("/readyz", a.ready)
+	mux.HandleFunc("/api/shares", a.sharesCollection)
+	mux.HandleFunc("/api/shares/{id}", a.sharesItem)
+	mux.HandleFunc("/api/", apiNotFound)
 
 	var h http.Handler = mux
 	h = httpx.Recover(log)(h)
 	h = httpx.SecurityHeaders(cfg.GAID, cfg.HSTS)(h)
-	h = httpx.RequestLogger(log, hashIP)(h)
+	h = httpx.RequestLogger(log, a.hashIP)(h)
 	h = httpx.ResolveClientIP(cfg.TrustedProxies, cfg.ClientIPHeader)(h)
 	return h
 }
 
 // health handles GET /healthz: a liveness probe that never touches the
 // database.
-func health(w http.ResponseWriter, r *http.Request) {
+func (a *api) health(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		methodNotAllowed(w, http.MethodGet)
 		return
@@ -55,47 +73,23 @@ func health(w http.ResponseWriter, r *http.Request) {
 }
 
 // ready handles GET /readyz: a readiness probe that checks the database.
-func ready(db DBPinger, log *slog.Logger) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			methodNotAllowed(w, http.MethodGet)
-			return
-		}
-		if db == nil {
-			unavailable(w, "database not configured")
-			return
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), readyzPingTimeout)
-		defer cancel()
-		if err := db.Ping(ctx); err != nil {
-			log.Warn("readyz database ping failed", slog.String("error", err.Error()))
-			unavailable(w, "database unavailable")
-			return
-		}
-		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-	}
-}
-
-// sharesCollection handles /api/shares. Creation is implemented by the
-// data-layer change; other methods are rejected.
-func sharesCollection(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodPost:
-		notImplemented(w)
-	default:
-		methodNotAllowed(w, http.MethodPost)
-	}
-}
-
-// sharesItem handles /api/shares/{id}. Reading a share is implemented by the
-// data-layer change; other methods are rejected.
-func sharesItem(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodGet:
-		notImplemented(w)
-	default:
+func (a *api) ready(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
 		methodNotAllowed(w, http.MethodGet)
+		return
 	}
+	if a.db == nil {
+		unavailable(w, "database not configured")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), readyzPingTimeout)
+	defer cancel()
+	if err := a.db.Ping(ctx); err != nil {
+		a.log.Warn("readyz database ping failed", slog.String("error", err.Error()))
+		unavailable(w, "database unavailable")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 // apiNotFound answers unknown /api/ paths with the unified error body.
@@ -115,15 +109,7 @@ func methodNotAllowed(w http.ResponseWriter, allow string) {
 	})
 }
 
-// notImplemented writes the 501 placeholder answer of share endpoints.
-func notImplemented(w http.ResponseWriter) {
-	httpx.WriteJSON(w, http.StatusNotImplemented, httpx.ErrorBody{
-		Error:   "not_implemented",
-		Message: "share endpoints are not implemented yet",
-	})
-}
-
-// unavailable writes a 503 for a failed readiness check.
+// unavailable writes a 503 for a failed readiness check or a missing store.
 func unavailable(w http.ResponseWriter, message string) {
 	httpx.WriteJSON(w, http.StatusServiceUnavailable, httpx.ErrorBody{
 		Error:   "unavailable",

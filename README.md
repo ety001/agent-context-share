@@ -32,7 +32,8 @@ make dev                                 # server on http://127.0.0.1:8080
 
 - `curl -i http://127.0.0.1:8080/healthz` — liveness probe (no database access)
 - `curl -i http://127.0.0.1:8080/readyz` — readiness probe (checks the database)
-- `curl -i -X POST http://127.0.0.1:8080/api/shares` — share creation placeholder (501 until the data layer lands)
+- `curl --data-binary @note.md -H 'Content-Type: text/markdown' http://127.0.0.1:8080/api/shares` — create a share (201 with the JSON link envelope)
+- `curl -i http://127.0.0.1:8080/api/shares/<id>` — read a share (200; 410 once expired; 404 after cleanup)
 
 ### Tests and checks
 
