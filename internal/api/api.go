@@ -37,6 +37,7 @@ type api struct {
 	db     ShareStore
 	log    *slog.Logger
 	hashIP func(string) string
+	web    *web.Handler
 }
 
 // New builds the complete handler chain: routes wrapped with client IP
@@ -48,6 +49,7 @@ func New(cfg *config.Config, db ShareStore, log *slog.Logger) http.Handler {
 
 	a := &api{cfg: cfg, db: db, log: log}
 	a.hashIP = func(ip string) string { return httpx.HashIP(cfg.IPHashKey, ip) }
+	a.web = web.New(cfg.GAID)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", a.health)
@@ -57,10 +59,10 @@ func New(cfg *config.Config, db ShareStore, log *slog.Logger) http.Handler {
 	mux.HandleFunc("/api/shares/{id}", a.sharesItem)
 	mux.HandleFunc("/api/", apiNotFound)
 	mux.Handle("/skill/", skill.New(cfg.BaseURL))
-	webH := web.New(cfg.GAID)
-	mux.Handle("/assets/", webH.Assets())
-	mux.HandleFunc("/ga.js", webH.GA)
-	mux.Handle("/", webH)
+	mux.HandleFunc("/share/{id}", a.sharePage)
+	mux.Handle("/assets/", a.web.Assets())
+	mux.HandleFunc("/ga.js", a.web.GA)
+	mux.Handle("/", a.web)
 
 	var h http.Handler = mux
 	h = httpx.Recover(log)(h)

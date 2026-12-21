@@ -47,6 +47,13 @@ func New(gaID string) *Handler {
 	return newHandler(dist, gaID)
 }
 
+// NewFromFS builds the handler from an explicit build-output filesystem. It
+// exists so tests can inject synthetic build output instead of depending on
+// the state of web/dist; production wiring uses New.
+func NewFromFS(dist fs.FS, gaID string) *Handler {
+	return newHandler(dist, gaID)
+}
+
 // newHandler builds the handler from an arbitrary dist FS. It exists so
 // tests can inject synthetic build output instead of depending on the state
 // of web/dist.

@@ -7,7 +7,7 @@ import { useSite } from './lib/useSite'
 import { applyTheme, storedTheme } from './lib/theme'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
-import { SharePlaceholder } from './pages/SharePlaceholder'
+import { Share } from './pages/Share'
 
 // RouteAnalytics reports a page view whenever the client-side route changes.
 function RouteAnalytics() {
@@ -73,7 +73,7 @@ export function AppRoot() {
           <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:py-14">
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/share/:id" element={<SharePlaceholder />} />
+              <Route path="/share/:id" element={<Share />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
