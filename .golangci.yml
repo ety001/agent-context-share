@@ -9,3 +9,11 @@ linters:
     - errcheck
     - gosec
     - revive
+  exclusions:
+    rules:
+      # Tests launch helper scripts from t.TempDir() paths; subprocess
+      # variables there are expected.
+      - path: _test\.go
+        linters:
+          - gosec
+        text: "G204"

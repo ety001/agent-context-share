@@ -29,6 +29,16 @@ web-build:
 build-linux:
 	@echo "build-linux: not implemented yet"
 
-# Skill validation lands with the skill distribution work.
+# Validate the distributable skill: required files present, shell syntax
+# fine and shellcheck clean (shellcheck runs in CI; skipped locally when
+# not installed).
 skill:
-	@echo "skill: not implemented yet"
+	@test -f skills/agent-context-share/SKILL.md
+	@test -f skills/agent-context-share/scripts/acs-share.sh
+	@sh -n skills/agent-context-share/scripts/acs-share.sh
+	@sh -n internal/skill/install.sh.tmpl
+	@if command -v shellcheck >/dev/null 2>&1; then \
+		shellcheck skills/agent-context-share/scripts/acs-share.sh internal/skill/install.sh.tmpl; \
+	else \
+		echo "shellcheck not installed; syntax checked with sh -n only (CI runs shellcheck)"; \
+	fi
