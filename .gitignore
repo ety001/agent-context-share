@@ -23,3 +23,6 @@ Thumbs.db
 
 # Runtime logs
 *.log
+
+# Local agent runtime metadata
+.multica/
