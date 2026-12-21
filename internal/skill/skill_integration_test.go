@@ -88,7 +88,7 @@ func env(t *testing.T, mutate func(*config.Config)) (serverURL string) {
 		Handler:           api.New(cfg, st, discardLogger()),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	go func() { _ = srv.Serve(listener) }() //nolint:gosec // test server on loopback
+	go func() { _ = srv.Serve(listener) }()
 	t.Cleanup(func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
@@ -334,7 +334,7 @@ func TestInstallScriptEndToEnd(t *testing.T) {
 	}
 
 	target := filepath.Join(t.TempDir(), "skills")
-	cmd := exec.Command("sh", scriptFile, target) //nosec G204 -- fresh paths from t.TempDir()
+	cmd := exec.Command("sh", scriptFile, target)
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	cmd.Stderr = &out

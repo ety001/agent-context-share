@@ -9,10 +9,6 @@ linters:
     - errcheck
     - gosec
     - revive
-  settings:
-    gosec:
-      # Honor //nosec annotations (same default as the gosec CLI).
-      nosec: true
   exclusions:
     rules:
       # Tests launch helper scripts from t.TempDir() paths; subprocess
