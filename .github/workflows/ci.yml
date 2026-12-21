@@ -38,6 +38,12 @@ jobs:
       - name: go vet
         run: go vet ./...
 
+      - name: shellcheck (skill scripts)
+        run: shellcheck skills/agent-context-share/scripts/acs-share.sh internal/skill/install.sh.tmpl
+
+      - name: make skill
+        run: make skill
+
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:

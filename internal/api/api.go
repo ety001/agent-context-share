@@ -10,6 +10,7 @@ import (
 
 	"github.com/ety001/agent-context-share/internal/config"
 	"github.com/ety001/agent-context-share/internal/httpx"
+	"github.com/ety001/agent-context-share/internal/skill"
 	"github.com/ety001/agent-context-share/internal/store"
 )
 
@@ -53,6 +54,7 @@ func New(cfg *config.Config, db ShareStore, log *slog.Logger) http.Handler {
 	mux.HandleFunc("/api/shares", a.sharesCollection)
 	mux.HandleFunc("/api/shares/{id}", a.sharesItem)
 	mux.HandleFunc("/api/", apiNotFound)
+	mux.Handle("/skill/", skill.New(cfg.BaseURL))
 
 	var h http.Handler = mux
 	h = httpx.Recover(log)(h)

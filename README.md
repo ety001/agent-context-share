@@ -7,8 +7,8 @@ An agent skill posts a piece of markdown to the service and gets back a short
 markdown with optimized code blocks, expire after 24 hours by default, and the
 creation rate is capped per client IP and globally.
 
-> Under construction — the skill, the web UI and the deployment notes land here
-> as the project is built.
+> Under construction — the web UI and the deployment notes land here as the
+> project is built. The skill below is already installable.
 
 ## Stack
 
@@ -51,3 +51,38 @@ set, e.g. `ACS_TEST_DATABASE_URL=postgres://acs:acs@127.0.0.1:5433/acs?sslmode=d
 All configuration comes from `ACS_*` environment variables; see `.env.example`
 for the full annotated list. Invalid values abort startup with the offending
 variable named.
+
+## Install the skill
+
+The distributable skill is served by the instance itself. Point the installer
+at a directory where your agent looks for skills; the open cross-agent
+convention is `~/.agents/skills` (see [agentskills.io](https://agentskills.io)):
+
+```bash
+curl -fsSL https://acs.akawa.ink/skill/install.sh | sh -s -- ~/.agents/skills
+```
+
+This installs `agent-context-share/SKILL.md` and
+`agent-context-share/scripts/acs-share.sh` (the script needs only `curl`) and
+prints the install path with a trial command. Share content from anywhere:
+
+```bash
+# share a markdown file
+~/.agents/skills/agent-context-share/scripts/acs-share.sh path/to/note.md
+
+# share stdin, against a local dev server
+echo '# hi' | ~/.agents/skills/agent-context-share/scripts/acs-share.sh -u http://127.0.0.1:8080 -
+```
+
+The script prints the share URL as the only line on stdout. Exit codes:
+0 success, 1 usage or network error, 2 other HTTP error, 3 rate limited
+(HTTP 429, with the server's `retry_after` seconds on stderr).
+
+The whole skill directory is also available as
+`/skill/agent-context-share.tar.gz`, individual files under
+`/skill/agent-context-share/`.
+
+## License
+
+Released under the MITNC-1.0 license (SPDX: `LicenseRef-MITNC-1.0`); see
+[LICENSE](LICENSE).

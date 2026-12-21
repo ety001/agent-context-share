@@ -9,3 +9,15 @@ linters:
     - errcheck
     - gosec
     - revive
+  settings:
+    gosec:
+      # Honor //nosec annotations (same default as the gosec CLI).
+      nosec: true
+  exclusions:
+    rules:
+      # Tests launch helper scripts from t.TempDir() paths; subprocess
+      # variables there are expected.
+      - path: _test\.go
+        linters:
+          - gosec
+        text: "G204"
