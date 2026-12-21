@@ -1,0 +1,22 @@
+# Go
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage.*
+
+# Frontend (built output is embedded at build time)
+web/node_modules/
+web/dist/
+!web/dist/.gitkeep
+
+# Local / secrets
+.env
+*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
