@@ -27,7 +27,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      ACS_TEST_DATABASE_URL: postgres://acs:***@127.0.0.1:5433/acs?sslmode=disable
+      ACS_TEST_DATABASE_URL: postgres://acs:acs@127.0.0.1:5433/acs?sslmode=disable
     steps:
       - uses: actions/checkout@v7
 
@@ -117,7 +117,7 @@ jobs:
       - name: Smoke test /healthz and the SPA entry point
         run: |
           docker run -d --name acs-smoke --network host \
-            -e ACS_DATABASE_URL="postgres://acs:***@127.0.0.1:5433/acs?sslmode=disable" \
+            -e ACS_DATABASE_URL="postgres://acs:acs@127.0.0.1:5433/acs?sslmode=disable" \
             agent-context-share:ci
           ok=""
           for i in $(seq 1 30); do
