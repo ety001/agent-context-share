@@ -1,0 +1,17 @@
+// Google Analytics 4 bootstrap served by the server at /ga.js. The
+// measurement ID is injected at runtime from the ACS_GA_ID environment
+// variable; when it is unset the server serves a no-op script instead and
+// this template is never sent. There is deliberately no inline script in
+// the HTML: everything the page runs comes from this file and the build
+// bundle, which keeps the CSP free of 'unsafe-inline'.
+window.dataLayer = window.dataLayer || [];
+function gtag() {
+  window.dataLayer.push(arguments);
+}
+window.gtag = gtag;
+gtag('js', new Date());
+gtag('config', '__ACS_GA_ID__');
+var gaScript = document.createElement('script');
+gaScript.async = true;
+gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=__ACS_GA_ID__';
+document.head.appendChild(gaScript);
