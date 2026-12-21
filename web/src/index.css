@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Dark mode follows the `dark` class on the document element; the class is
+   applied by the theme toggle and persisted in localStorage (see
+   lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+/* Pre-hydration fallback: before React applies the theme class, paint the
+   body from the system preference so the first paint does not flash. The
+   .theme-light class marks an explicit light choice and disables this rule. */
+@media (prefers-color-scheme: dark) {
+  html:not(.dark):not(.theme-light) body {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+}

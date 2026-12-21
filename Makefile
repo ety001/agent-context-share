@@ -15,19 +15,27 @@ lint:
 	go vet ./...
 	golangci-lint run
 
-# The frontend targets below land with the web base work.
+# Install frontend dependencies from the committed lockfile.
 web-install:
-	@echo "web-install: not implemented yet"
+	pnpm --dir web install --frozen-lockfile
 
+# Run the Vite dev server; /api, /skill and the health endpoints are
+# proxied to the local Go server on 127.0.0.1:8080.
 web-dev:
-	@echo "web-dev: not implemented yet"
+	pnpm --dir web dev
 
+# Build the frontend into web/dist, which is embedded into the binary. Vite
+# empties the output directory on every run; the tracked .gitkeep is restored
+# so the Go embed keeps compiling from a clean checkout.
 web-build:
-	@echo "web-build: not implemented yet"
+	pnpm --dir web build
+	@touch web/dist/.gitkeep
 
-# The single-binary build lands with the web base work.
-build-linux:
-	@echo "build-linux: not implemented yet"
+# Build the self-contained Linux binary (frontend embedded) as
+# dist/acs-linux-amd64.
+build-linux: web-build
+	@mkdir -p dist
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o dist/acs-linux-amd64 ./cmd/acs
 
 # Validate the distributable skill: required files present, shell syntax
 # fine and shellcheck clean (shellcheck runs in CI; skipped locally when

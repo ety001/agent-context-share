@@ -12,6 +12,7 @@ import (
 	"github.com/ety001/agent-context-share/internal/httpx"
 	"github.com/ety001/agent-context-share/internal/skill"
 	"github.com/ety001/agent-context-share/internal/store"
+	"github.com/ety001/agent-context-share/internal/web"
 )
 
 // DBPinger is the database health-check capability used by the readiness probe.
@@ -51,10 +52,15 @@ func New(cfg *config.Config, db ShareStore, log *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", a.health)
 	mux.HandleFunc("/readyz", a.ready)
+	mux.HandleFunc("/api/site", a.site)
 	mux.HandleFunc("/api/shares", a.sharesCollection)
 	mux.HandleFunc("/api/shares/{id}", a.sharesItem)
 	mux.HandleFunc("/api/", apiNotFound)
 	mux.Handle("/skill/", skill.New(cfg.BaseURL))
+	webH := web.New(cfg.GAID)
+	mux.Handle("/assets/", webH.Assets())
+	mux.HandleFunc("/ga.js", webH.GA)
+	mux.Handle("/", webH)
 
 	var h http.Handler = mux
 	h = httpx.Recover(log)(h)
