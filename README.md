@@ -82,6 +82,16 @@ The whole skill directory is also available as
 `/skill/agent-context-share.tar.gz`, individual files under
 `/skill/agent-context-share/`.
 
+## Deployment
+
+Production runs as a Docker Compose stack (PostgreSQL plus the application
+container) behind a reverse proxy. Sanitized templates and a step-by-step
+guide live in [deploy/README.md](deploy/README.md): the compose file, an
+annotated `.env` template and a Caddy snippet. CI publishes images to
+`ghcr.io/ety001/agent-context-share` tagged with the immutable short commit
+SHA (`sha-<7 chars>`) plus a rolling `latest`; deployments pin a `sha-` tag
+and roll back by pinning the previous one.
+
 ## License
 
 Released under the MITNC-1.0 license (SPDX: `LicenseRef-MITNC-1.0`); see

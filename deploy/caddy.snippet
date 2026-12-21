@@ -1,0 +1,25 @@
+# Caddy reverse-proxy integration for the Agent Context Share compose stack.
+#
+# 1) Global options. When the site is proxied through Cloudflare (orange
+#    cloud), Caddy must trust the Cloudflare edge ranges — otherwise the
+#    forwarded X-Forwarded-For chain carries the Cloudflare edge IP and every
+#    visitor looks like the same client to the per-IP rate limiter. Fetch the
+#    current ranges from https://api.cloudflare.com/client/v4/ips and paste
+#    them below. If the Caddyfile already has a global options block, merge
+#    the servers section into it (only one global block is allowed).
+#
+# {
+# 	servers {
+# 		trusted_proxies static <cloudflare-ipv4-ranges> <cloudflare-ipv6-ranges>
+# 	}
+# }
+#
+# 2) Site block. TLS terminates here with an origin certificate (with
+#    Cloudflare Full (strict) mode, a Cloudflare Origin CA certificate works
+#    well; keep the key at 0640 root:<caddy group>). Reverse-proxy to the
+#    loopback port published by docker-compose.yaml.
+#
+# your-domain.example {
+# 	tls /path/to/origin.pem /path/to/origin.key
+# 	reverse_proxy 127.0.0.1:8080
+# }

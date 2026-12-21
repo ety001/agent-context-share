@@ -15,6 +15,9 @@ web/dist/
 .env
 *.local
 
+# Compose bind-mounted data directory (see deploy/)
+deploy/pgdata/
+
 # OS / editor
 .DS_Store
 Thumbs.db
