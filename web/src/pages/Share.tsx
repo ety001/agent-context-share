@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
+import { BackToTop } from '../components/BackToTop'
 import { Markdown } from '../components/Markdown'
 import { ShareBar } from '../components/ShareBar'
 import { DEFAULT_LIMITS, fetchShare, ShareFetchError, type Share } from '../lib/api'
@@ -32,19 +33,26 @@ function useNow(intervalMs: number): number {
 // the meta row (creation time and remaining validity) and the markdown body.
 // The server never redirects unknown or expired ids — this page owns all
 // four outcomes (loading, ready, missing, expired) and renders them itself.
+// BackToTop belongs to the route shell so it also covers the 404/410 states;
+// those pages are too short to scroll, so it simply never appears there.
 export function Share() {
   const { id } = useParams()
-  if (!id) {
-    return (
-      <NotFound
-        title="Share not found"
-        message="This share does not exist or has already been removed."
-      />
-    )
-  }
-  // Keying on the id remounts the view per share, so every lookup starts in
-  // its own loading state instead of reusing the previous share's data.
-  return <LoadedShare key={id} id={id} />
+  return (
+    <>
+      <BackToTop />
+      {/* Keying on the id remounts the view per share, so every lookup starts
+          in its own loading state instead of reusing the previous share's
+          data. */}
+      {id ? (
+        <LoadedShare key={id} id={id} />
+      ) : (
+        <NotFound
+          title="Share not found"
+          message="This share does not exist or has already been removed."
+        />
+      )}
+    </>
+  )
 }
 
 // LoadedShare fetches and renders one share. All state transitions happen in
