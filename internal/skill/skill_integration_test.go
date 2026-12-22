@@ -406,3 +406,78 @@ func TestSkillFilesThroughAPI(t *testing.T) {
 		t.Error("traversal leaked go.mod contents")
 	}
 }
+
+// TestScriptAllowSecretsPublishes: --allow-secrets skips the secret scan and
+// posts content the scan would otherwise refuse; the stored content is
+// unchanged.
+func TestScriptAllowSecretsPublishes(t *testing.T) {
+	baseURL := env(t, nil)
+
+	content := "# incident note\n\ndatabase password = hunter2hunter2\n"
+	code, stdout, stderr := runScript(t, []string{"--allow-secrets", "-u", baseURL, "-"}, content)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (stderr: %s)", code, stderr)
+	}
+	urlStr := strings.TrimRight(stdout, "\n")
+	if !strings.HasPrefix(urlStr, baseURL+"/share/") {
+		t.Fatalf("url = %q, want it under %s/share/", urlStr, baseURL)
+	}
+
+	id := strings.TrimPrefix(urlStr, baseURL+"/share/")
+	resp, err := http.Get(baseURL + "/api/shares/" + id)
+	if err != nil {
+		t.Fatalf("get share: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("share status = %d, want 200", resp.StatusCode)
+	}
+	var body struct {
+		Content string `json:"content"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode share body: %v", err)
+	}
+	if body.Content != content {
+		t.Errorf("content = %q, want the stdin input", body.Content)
+	}
+}
+
+// TestScriptCleanTechnicalDocPublishes: a realistic document with near-miss
+// wording passes the scan and is posted unmodified (201 contract intact).
+func TestScriptCleanTechnicalDocPublishes(t *testing.T) {
+	baseURL := env(t, nil)
+
+	code, _, stderr := runScript(t, []string{"--check", "-"}, cleanTechnicalDoc)
+	if code != 0 {
+		t.Fatalf("--check exit = %d, want 0 (stderr: %s)", code, stderr)
+	}
+
+	code, stdout, stderr := runScript(t, []string{"-u", baseURL, "-"}, cleanTechnicalDoc)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0 (stderr: %s)", code, stderr)
+	}
+	urlStr := strings.TrimRight(stdout, "\n")
+	if !strings.HasPrefix(urlStr, baseURL+"/share/") {
+		t.Fatalf("url = %q, want it under %s/share/", urlStr, baseURL)
+	}
+
+	id := strings.TrimPrefix(urlStr, baseURL+"/share/")
+	resp, err := http.Get(baseURL + "/api/shares/" + id)
+	if err != nil {
+		t.Fatalf("get share: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("share status = %d, want 200", resp.StatusCode)
+	}
+	var body struct {
+		Content string `json:"content"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode share body: %v", err)
+	}
+	if body.Content != cleanTechnicalDoc {
+		t.Errorf("content = %q, want the stdin input", body.Content)
+	}
+}
