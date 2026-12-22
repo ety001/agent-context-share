@@ -38,13 +38,17 @@ build-linux: web-build
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o dist/acs-linux-amd64 ./cmd/acs
 
 # Validate the distributable skill: required files present, shell syntax
-# fine and shellcheck clean (shellcheck runs in CI; skipped locally when
-# not installed).
+# fine, the mandatory sanitize section documented, the secret scan clean on
+# the skill's own docs and shellcheck clean (shellcheck runs in CI; skipped
+# locally when not installed).
 skill:
 	@test -f skills/agent-context-share/SKILL.md
 	@test -f skills/agent-context-share/scripts/acs-share.sh
 	@sh -n skills/agent-context-share/scripts/acs-share.sh
 	@sh -n internal/skill/install.sh.tmpl
+	@grep -q '^## Sanitize before you share (mandatory)' skills/agent-context-share/SKILL.md
+	@sh skills/agent-context-share/scripts/acs-share.sh --check skills/agent-context-share/SKILL.md
+	@sh skills/agent-context-share/scripts/acs-share.sh --check README.md
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck skills/agent-context-share/scripts/acs-share.sh internal/skill/install.sh.tmpl; \
 	else \

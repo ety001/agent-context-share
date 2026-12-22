@@ -76,11 +76,28 @@ echo '# hi' | ~/.agents/skills/agent-context-share/scripts/acs-share.sh -u http:
 
 The script prints the share URL as the only line on stdout. Exit codes:
 0 success, 1 usage or network error, 2 other HTTP error, 3 rate limited
-(HTTP 429, with the server's `retry_after` seconds on stderr).
+(HTTP 429, with the server's `retry_after` seconds on stderr), 4 possible
+secret detected (nothing was posted).
 
 The whole skill directory is also available as
 `/skill/agent-context-share.tar.gz`, individual files under
 `/skill/agent-context-share/`.
+
+## Sanitize before sharing
+
+Shares are public: anyone who obtains the link can read the page. Before
+posting, replace secrets and identifying details — domains and hostnames, IP
+addresses, usernames and emails, passwords and tokens, ports, server and
+container names, internal service names, local paths, organization
+identifiers, customer data — with consistent placeholders, and keep the
+surrounding context readable. Generic software names, public data and brands
+the user explicitly wants to keep are fine; when unsure, leave it out or ask.
+
+The script backs this up: `--check` scans the content for high-confidence
+secret patterns without posting, a plain run refuses to publish when
+something matches (exit 4, nothing is sent), and `--allow-secrets` overrides
+the refusal only after a human has reviewed the matches. SKILL.md documents
+the full mandatory sanitize checklist.
 
 ## Deployment
 
