@@ -37,8 +37,8 @@ func TestSPAServesIndexWithHTMLCachePolicy(t *testing.T) {
 		if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
 			t.Fatalf("GET %s: content type = %q", path, ct)
 		}
-		if cc := rec.Header().Get("Cache-Control"); cc != "no-cache" {
-			t.Fatalf("GET %s: cache control = %q, want no-cache", path, cc)
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-cache, no-transform" {
+			t.Fatalf("GET %s: cache control = %q, want no-cache, no-transform", path, cc)
 		}
 		body, _ := io.ReadAll(rec.Body)
 		if !strings.Contains(string(body), "id=\"root\"") {
@@ -95,7 +95,7 @@ func TestAssetsImmutableCache(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-	if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=31536000, immutable" {
+	if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=31536000, immutable, no-transform" {
 		t.Fatalf("cache control = %q", cc)
 	}
 	if ct := rec.Header().Get("Content-Type"); ct != "text/javascript; charset=utf-8" {
@@ -131,6 +131,9 @@ func TestGAEnabledBootstrap(t *testing.T) {
 	}
 	if !strings.Contains(body, "https://www.googletagmanager.com/gtag/js?id=G-TESTID") {
 		t.Fatalf("bootstrap does not load the gtag script: %s", body)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-cache, no-transform" {
+		t.Fatalf("cache control = %q, want no-cache, no-transform", cc)
 	}
 }
 

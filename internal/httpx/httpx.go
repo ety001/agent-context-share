@@ -22,6 +22,27 @@ import (
 // ctxKey unexported key type for the client IP stored in request contexts.
 type ctxKey struct{}
 
+// Cache-control policies emitted by the service. Every policy carries
+// no-transform so CDN edges must not rewrite response bodies in transit:
+// with this directive present, Cloudflare suppresses its response
+// rewriting features (JavaScript Detections would inject an inline script
+// the CSP deliberately forbids; Rocket Loader, email obfuscation and
+// similar edge features rewrite HTML the same way). Serving the exact
+// bytes the application produced is part of the security posture, not a
+// caching detail.
+const (
+	// CacheControlNoCache: entry pages (index, SPA fallback, /ga.js) may be
+	// stored but must be revalidated before every use.
+	CacheControlNoCache = "no-cache, no-transform"
+	// CacheControlNoStore: API answers, health probes and the share page
+	// carry per-request facts and must never be cached anywhere.
+	CacheControlNoStore = "no-store, no-transform"
+	// CacheControlImmutable: hashed build assets are content-addressed and
+	// cached for a year; no-transform only forbids edge rewriting and does
+	// not weaken the cache.
+	CacheControlImmutable = "public, max-age=31536000, immutable, no-transform"
+)
+
 // SecurityHeaders returns middleware that sets the security header set on
 // every response. GA-related CSP directives appear only when gaID is set;
 // HSTS is emitted only when hsts is true (https base URL).
@@ -45,10 +66,15 @@ func SecurityHeaders(gaID string, hsts bool) func(http.Handler) http.Handler {
 }
 
 // buildCSP renders the Content-Security-Policy value. Analytics domains are
-// included only when a GA measurement ID is configured.
+// included only when a GA measurement ID is configured. The Cloudflare Web
+// Analytics domains are always allowed: the beacon is injected by the CDN
+// edge (a zone-level setting independent of this service's GA
+// configuration), so the CSP must admit it in both GA modes. script-src
+// must never gain 'unsafe-inline' or 'strict-dynamic' - the service ships
+// no inline scripts by design.
 func buildCSP(gaID string) string {
-	scriptSrc := "'self'"
-	connectSrc := "'self'"
+	scriptSrc := "'self' https://static.cloudflareinsights.com"
+	connectSrc := "'self' https://cloudflareinsights.com"
 	if strings.TrimSpace(gaID) != "" {
 		scriptSrc += " https://www.googletagmanager.com https://www.google-analytics.com"
 		connectSrc += " https://www.google-analytics.com https://region1.google-analytics.com https://stats.g.doubleclick.net"
@@ -241,10 +267,10 @@ type errorBody struct {
 	Message string `json:"message"`
 }
 
-// writeJSON writes v as a JSON response that is never cached.
+// writeJSON writes v as a JSON response that is never cached or rewritten.
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Cache-Control", CacheControlNoStore)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }
@@ -255,7 +281,7 @@ type ErrorBody struct {
 	Message string `json:"message"`
 }
 
-// WriteJSON writes v as a JSON response with Cache-Control: no-store.
+// WriteJSON writes v as a JSON response with Cache-Control: no-store, no-transform.
 func WriteJSON(w http.ResponseWriter, status int, v any) {
 	writeJSON(w, status, v)
 }

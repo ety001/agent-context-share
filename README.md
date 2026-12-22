@@ -99,6 +99,37 @@ something matches (exit 4, nothing is sent), and `--allow-secrets` overrides
 the refusal only after a human has reviewed the matches. SKILL.md documents
 the full mandatory sanitize checklist.
 
+## Security
+
+The service ships no inline scripts and sends a strict
+Content-Security-Policy: `script-src` never contains `'unsafe-inline'` or
+`'strict-dynamic'`. Because deployments commonly sit behind a CDN, the CSP
+additionally admits the Cloudflare Web Analytics beacon
+(`https://static.cloudflareinsights.com` for the script,
+`https://cloudflareinsights.com` for its report endpoint): the beacon is
+injected by the CDN edge itself, independent of the `ACS_GA_ID` setting, so
+the allowance is unconditional. The beacon reports back to the same origin,
+which `connect-src 'self'` already covers.
+
+Every response also carries a `Cache-Control` policy with `no-transform`.
+CDN edges must never rewrite response bodies in transit: when rewriting is
+allowed, Cloudflare injects features such as JavaScript Detections (an
+inline script the CSP forbids by design), Rocket Loader or email
+obfuscation, and the browser console fills up with CSP violations for
+markup the application never sent. `no-transform` switches those edge
+rewrites off at the source, so pages reach the browser byte-for-byte as the
+service produced them. Entry pages use `no-cache, no-transform`, the share
+page and API answers `no-store, no-transform`, and hashed build assets keep
+their one-year `immutable` cache plus `no-transform`.
+
+After deploying behind a CDN, verify the deployment: `curl -sI` on the
+entry page must show `Cache-Control` with `no-transform` and a CSP
+containing the two Cloudflare domains but no `unsafe-inline` in
+`script-src`; the injected JavaScript Detections marker
+(`challenge-platform`) must be gone from the HTML; and the browser console
+on `/` and on a `/share/<id>` page must show zero CSP violations and zero
+JavaScript errors while analytics requests still load normally.
+
 ## Deployment
 
 Production runs as a Docker Compose stack (PostgreSQL plus the application

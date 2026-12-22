@@ -26,6 +26,18 @@ func discardLogger() *slog.Logger {
 	return slog.New(slog.NewJSONHandler(io.Discard, nil))
 }
 
+// cspDirective returns the value of one CSP directive (the text between the
+// directive name and the next semicolon).
+func cspDirective(csp, name string) string {
+	for _, part := range strings.Split(csp, ";") {
+		part = strings.TrimSpace(part)
+		if value, ok := strings.CutPrefix(part, name+" "); ok {
+			return strings.TrimSpace(value)
+		}
+	}
+	return ""
+}
+
 func TestSecurityHeadersWithoutGA(t *testing.T) {
 	var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -60,6 +72,15 @@ func TestSecurityHeadersWithoutGA(t *testing.T) {
 			t.Errorf("CSP contains %s while GA is disabled: %q", banned, csp)
 		}
 	}
+	// The Cloudflare Web Analytics beacon is injected by the CDN edge
+	// regardless of the service's own GA configuration, so its domains must
+	// be allowed in both GA modes.
+	if got := cspDirective(csp, "script-src"); !strings.Contains(got, "https://static.cloudflareinsights.com") {
+		t.Errorf("script-src does not allow the Web Analytics beacon: %q", got)
+	}
+	if got := cspDirective(csp, "connect-src"); !strings.Contains(got, "https://cloudflareinsights.com") {
+		t.Errorf("connect-src does not allow the beacon report endpoint: %q", got)
+	}
 	if rec.Header().Get("Strict-Transport-Security") != "" {
 		t.Error("HSTS emitted for a non-https deployment")
 	}
@@ -80,6 +101,8 @@ func TestSecurityHeadersWithGA(t *testing.T) {
 		"https://www.google-analytics.com",
 		"https://region1.google-analytics.com",
 		"https://stats.g.doubleclick.net",
+		"https://static.cloudflareinsights.com",
+		"https://cloudflareinsights.com",
 	} {
 		if !strings.Contains(csp, want) {
 			t.Errorf("CSP does not contain %s: %q", want, csp)
@@ -87,6 +110,55 @@ func TestSecurityHeadersWithGA(t *testing.T) {
 	}
 	if got := rec.Header().Get("Strict-Transport-Security"); got != "max-age=31536000; includeSubDomains" {
 		t.Errorf("HSTS = %q", got)
+	}
+}
+
+// TestCSPScriptSrcNeverAllowsInlineScript pins the security baseline: the
+// service ships no inline scripts, so script-src must never contain
+// 'unsafe-inline' (or 'strict-dynamic', which would defeat the source
+// allowlist) regardless of the analytics configuration. style-src keeps its
+// 'unsafe-inline' for syntax-highlighting spans and is out of scope here.
+func TestCSPScriptSrcNeverAllowsInlineScript(t *testing.T) {
+	for _, gaID := range []string{"", "G-TESTID"} {
+		var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		})
+		chain := SecurityHeaders(gaID, false)(h)
+		rec := httptest.NewRecorder()
+		chain.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+		scriptSrc := cspDirective(rec.Header().Get("Content-Security-Policy"), "script-src")
+		if scriptSrc == "" {
+			t.Fatalf("gaID %q: script-src directive missing", gaID)
+		}
+		for _, banned := range []string{"'unsafe-inline'", "'strict-dynamic'", "'nonce-", "'sha256-"} {
+			if strings.Contains(scriptSrc, banned) {
+				t.Errorf("gaID %q: script-src contains %s: %q", gaID, banned, scriptSrc)
+			}
+		}
+		if !strings.Contains(scriptSrc, "'self'") {
+			t.Errorf("gaID %q: script-src lost 'self': %q", gaID, scriptSrc)
+		}
+	}
+}
+
+// TestCacheControlCarriesNoTransform pins the CDN contract: every response
+// the service produces must forbid edge body rewriting, because Cloudflare
+// stops injecting its JavaScript Detections inline script (which the CSP
+// forbids) when the origin sends no-transform.
+func TestCacheControlCarriesNoTransform(t *testing.T) {
+	policies := []string{
+		CacheControlNoCache,
+		CacheControlNoStore,
+		CacheControlImmutable,
+	}
+	for _, policy := range policies {
+		if !strings.Contains(policy, "no-transform") {
+			t.Errorf("cache-control policy %q lacks no-transform", policy)
+		}
+		if !strings.Contains(policy, "no-cache") && !strings.Contains(policy, "no-store") && !strings.Contains(policy, "immutable") {
+			t.Errorf("cache-control policy %q lacks its caching directive", policy)
+		}
 	}
 }
 

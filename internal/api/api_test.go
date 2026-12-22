@@ -85,8 +85,8 @@ func TestHealthz(t *testing.T) {
 	if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, "application/json") {
 		t.Errorf("Content-Type = %q", got)
 	}
-	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
-		t.Errorf("Cache-Control = %q, want no-store", got)
+	if got := rec.Header().Get("Cache-Control"); got != "no-store, no-transform" {
+		t.Errorf("Cache-Control = %q, want no-store, no-transform", got)
 	}
 	// The middleware stack must apply the full security header set.
 	for _, name := range []string{
@@ -199,8 +199,8 @@ func TestUnknownAPIPath(t *testing.T) {
 	if body := decodeBody(t, rec); body["error"] != "not_found" {
 		t.Errorf("error = %v, want not_found", body["error"])
 	}
-	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
-		t.Errorf("Cache-Control = %q, want no-store", got)
+	if got := rec.Header().Get("Cache-Control"); got != "no-store, no-transform" {
+		t.Errorf("Cache-Control = %q, want no-store, no-transform", got)
 	}
 }
 

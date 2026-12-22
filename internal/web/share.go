@@ -4,6 +4,8 @@ import (
 	"html"
 	"net/http"
 	"strings"
+
+	"github.com/ety001/agent-context-share/internal/httpx"
 )
 
 // genericShareTitle is injected for /share/{id} requests that have no share
@@ -56,7 +58,7 @@ func (h *Handler) ShareIndex(w http.ResponseWriter, r *http.Request, meta *Share
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Cache-Control", httpx.CacheControlNoStore)
 	_, _ = w.Write([]byte(injectHeadMeta(string(h.index), headMetaHTML(meta))))
 }
 
