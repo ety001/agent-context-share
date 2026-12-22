@@ -13,7 +13,7 @@ func TestSiteReturnsConfigurationFacts(t *testing.T) {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 	if cc := rec.Header().Get("Cache-Control"); cc != "no-store, no-transform" {
-		t.Fatalf("cache control = %q, want no-store", cc)
+		t.Fatalf("cache control = %q, want no-store, no-transform", cc)
 	}
 
 	body := decodeBody(t, rec)

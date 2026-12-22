@@ -153,8 +153,8 @@ func TestSharesCreateAndReadFlow(t *testing.T) {
 	if got["title"] != "Custom Title" || got["content"] != "# JSON Note\n\nbody" {
 		t.Errorf("get body = %v", got)
 	}
-	if cache := rec.Header().Get("Cache-Control"); cache != "no-store" {
-		t.Errorf("Cache-Control = %q, want no-store", cache)
+	if cache := rec.Header().Get("Cache-Control"); cache != "no-store, no-transform" {
+		t.Errorf("Cache-Control = %q, want no-store, no-transform", cache)
 	}
 
 	// Raw markdown form: the whole body is the content, title derived.
