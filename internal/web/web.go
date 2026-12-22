@@ -104,7 +104,7 @@ func (h *Handler) Assets() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		w.Header().Set("Cache-Control", httpx.CacheControlImmutable)
 		w.Header().Set("Content-Type", contentType(name))
 		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
 	})
@@ -119,7 +119,7 @@ func (h *Handler) GA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Cache-Control", httpx.CacheControlNoCache)
 	if h.gaEnabled {
 		_, _ = w.Write(h.gaEnabledScript)
 		return
@@ -153,7 +153,7 @@ func (h *Handler) serveDistFile(w http.ResponseWriter, r *http.Request, name str
 		return false
 	}
 	w.Header().Set("Content-Type", contentType(name))
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Cache-Control", httpx.CacheControlNoCache)
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
 	return true
 }
@@ -167,7 +167,7 @@ func (h *Handler) serveIndex(w http.ResponseWriter) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Cache-Control", httpx.CacheControlNoCache)
 	_, _ = w.Write(h.index)
 }
 

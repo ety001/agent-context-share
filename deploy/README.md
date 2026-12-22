@@ -63,6 +63,37 @@ TLS terminates at the proxy in front of `127.0.0.1:8080`; see
    the per-IP rate limiter treats all visitors as one client.
 2. A site block serving TLS and reverse-proxying to the loopback port.
 
+## Behind Cloudflare
+
+When the site is proxied by Cloudflare (orange cloud), two edge features can
+collide with the application's security headers. Both are solved on the
+origin side — the application already sends the right headers — without
+touching any Cloudflare dashboard setting:
+
+1. **Edge body rewriting.** Cloudflare injects features into HTML responses
+   unless the origin forbids rewriting: JavaScript Detections appends an
+   inline `<script>` (which the strict CSP deliberately forbids — its
+   content changes per request, so neither hashes nor nonces can allowlist
+   it), and Rocket Loader or email obfuscation rewrite the body similarly.
+   Every response of this service therefore carries `Cache-Control` values
+   ending in `no-transform`, which disables these edge rewrites at the
+   source. Verify after deployment: `curl -s
+   https://your-domain.example/ | grep -c challenge-platform` must print
+   `0`, and `curl -sI https://your-domain.example/` must show
+   `Cache-Control` containing `no-transform`.
+2. **Web Analytics auto-injection.** The edge may append its analytics
+   beacon script regardless of the application's own analytics setup. The
+   CSP therefore always allows the beacon script
+   (`https://static.cloudflareinsights.com`) and its report endpoint
+   (`https://cloudflareinsights.com`); the beacon reports to the same
+   origin, which `connect-src 'self'` already covers.
+
+Finally, open the entry page and a share page in a real browser and check
+the console: zero CSP violations and zero JavaScript errors, while
+analytics requests (the GA `collect` call and, when still injected, the
+`beacon.min.js` request) load normally. Keep the `trusted_proxies`
+configuration above in place so rate limiting still sees real client IPs.
+
 ## Update
 
 ```bash

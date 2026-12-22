@@ -50,8 +50,8 @@ func TestSharePageInjectsMetaFromStore(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
-		t.Fatalf("cache control = %q, want no-store", cc)
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store, no-transform" {
+		t.Fatalf("cache control = %q, want no-store, no-transform", cc)
 	}
 	if st.gotID != "k3X9mQ2a" {
 		t.Fatalf("lookup id = %q, want k3X9mQ2a", st.gotID)

@@ -39,8 +39,8 @@ func TestShareIndexInjectsEscapedMeta(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
 		t.Fatalf("content type = %q", ct)
 	}
-	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
-		t.Fatalf("cache control = %q, want no-store", cc)
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store, no-transform" {
+		t.Fatalf("cache control = %q, want no-store, no-transform", cc)
 	}
 	body := rec.Body.String()
 
